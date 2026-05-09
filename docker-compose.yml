@@ -1,0 +1,27 @@
+# docker-compose.yml — DEVELOPMENT environment
+# Runs only Qdrant. The other services run directly on the OS via `make dev`.
+# For the full containerized environment, use docker-compose.prod.yml.
+
+services:
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: mcp-qdrant
+    restart: unless-stopped
+    ports:
+      - "17810:6333"  # HTTP / REST API
+      - "17811:6334"  # gRPC
+    volumes:
+      - qdrant_data:/qdrant/storage
+    environment:
+      QDRANT__SERVICE__HTTP_PORT: 6333
+      QDRANT__SERVICE__GRPC_PORT: 6334
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:6333/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+volumes:
+  qdrant_data:
+    driver: local

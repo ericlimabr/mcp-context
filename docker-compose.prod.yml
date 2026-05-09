@@ -1,0 +1,106 @@
+# docker-compose.prod.yml — local "DEPLOY" environment
+# Runs all services in containers.
+# Usage: docker compose -f docker-compose.prod.yml up -d
+#        docker compose -f docker-compose.prod.yml down
+#
+# Prerequisite: images must be built before the first run.
+# Usage: docker compose -f docker-compose.prod.yml build
+
+services:
+
+  # ---------------------------------------------------------------------------
+  # Qdrant — vector database
+  # ---------------------------------------------------------------------------
+  qdrant:
+    image: qdrant/qdrant:latest
+    container_name: mcp-qdrant
+    restart: unless-stopped
+    ports:
+      - "17810:6333"
+      - "17811:6334"
+    volumes:
+      - qdrant_data:/qdrant/storage
+    environment:
+      QDRANT__SERVICE__HTTP_PORT: 6333
+      QDRANT__SERVICE__GRPC_PORT: 6334
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:6333/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+
+  # ---------------------------------------------------------------------------
+  # MCP Server — FastAPI, port 17800
+  # ---------------------------------------------------------------------------
+  server:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    container_name: mcp-context
+    restart: unless-stopped
+    ports:
+      - "17800:17800"
+    volumes:
+      - ./config.json:/app/config.json:ro
+      # Mounts the project directories defined in config.json.
+      # Adjust the paths to match your machine — they must match
+      # the absolute paths configured in the admin panel.
+      - ${PROJECTS_ROOT:-~/projects}:${PROJECTS_ROOT:-~/projects}:ro
+      - model_cache:/root/.cache/huggingface
+    environment:
+      - QDRANT_HOST=qdrant
+      - QDRANT_PORT=6333
+      - SERVER_PORT=17800
+    env_file:
+      - .env
+    depends_on:
+      qdrant:
+        condition: service_healthy
+
+  # ---------------------------------------------------------------------------
+  # Administrative panel — FastAPI, port 17801
+  # ---------------------------------------------------------------------------
+  admin:
+    build:
+      context: .
+      dockerfile: admin/Dockerfile
+    container_name: mcp-admin
+    restart: unless-stopped
+    ports:
+      - "17801:17801"
+    volumes:
+      - ./config.json:/app/config.json
+    environment:
+      - ADMIN_PORT=17801
+    env_file:
+      - .env
+    depends_on:
+      - server
+
+  # ---------------------------------------------------------------------------
+  # Frontend — Next.js, port 3000
+  # ---------------------------------------------------------------------------
+  frontend:
+    build:
+      context: ./apps/frontend
+      dockerfile: Dockerfile
+    container_name: mcp-frontend
+    restart: unless-stopped
+    ports:
+      - "${ADMIN_PORT:-17801}:${ADMIN_PORT:-17801}"
+    environment:
+      - PORT=${ADMIN_PORT:-17801}
+      - NEXT_PUBLIC_MCP_SERVER_URL=http://localhost:17800
+      - NEXT_PUBLIC_QDRANT_URL=http://localhost:17810
+    depends_on:
+      - admin
+
+# -----------------------------------------------------------------------------
+# Volumes
+# -----------------------------------------------------------------------------
+volumes:
+  qdrant_data:
+    driver: local
+  model_cache:
+    driver: local
