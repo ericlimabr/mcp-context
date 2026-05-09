@@ -17,19 +17,19 @@ The system exposes the context of multiple projects through semantic vector sear
 └────────────────────┬────────────────────────────────┘
                      │ HTTPS (MCP over HTTP/SSE)
 ┌────────────────────▼────────────────────────────────┐
-│              Cloudflare Tunnel                       │
-│         mcp.yourdomain.com  →  localhost:17800        │
+│              Cloudflare Tunnel                      │
+│         mcp.yourdomain.com  →  localhost:17800      │
 └────────────────────┬────────────────────────────────┘
                      │ HTTP local
 ┌────────────────────▼────────────────────────────────┐
-│           MCP Server (FastAPI)                       │
+│           MCP Server (FastAPI)                      │
 │   Tools · Resources · Admin Panel · Embeddings      │
 └──────────┬─────────────────────────┬────────────────┘
            │                         │
-┌──────────▼──────────┐   ┌──────────▼──────────────┐
+┌──────────▼──────────┐   ┌──────────▼───────────────┐
 │   Qdrant (Docker)   │   │   Local Repositories     │
-│  Vector Database    │   │  ~/projects/vector-leads  │
-│  Persisted on Disk  │   │  ~/projects/pricewatch    │
+│  Vector Database    │   │  ~/projects/vector-leads │
+│  Persisted on Disk  │   │  ~/projects/pricewatch   │
 └─────────────────────┘   └──────────────────────────┘
 ```
 

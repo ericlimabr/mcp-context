@@ -3,7 +3,7 @@
         server admin index tunnel \
         frontend-setup frontend \
         prod-build prod-up prod-down prod-logs \
-        check-venv
+        check-venv proto
 
 # =============================================================================
 # Configuration
@@ -291,3 +291,20 @@ prod-down:
 
 prod-logs:
 	$(COMPOSE_PROD) logs -f
+
+# =============================================================================
+# Local deploy — all services in containers
+# =============================================================================
+
+proto:
+	@echo "Generating Python stubs..."
+	uv run python -m grpc_tools.protoc -I./proto --python_out=./server/pb --grpc_python_out=./server/pb ./proto/mcp_context.proto
+	@echo "Fixing relative imports in Python..."
+	sed -i 's/^import mcp_context_pb2 as mcp__context__pb2/from . import mcp_context_pb2 as mcp__context__pb2/' ./server/pb/mcp_context_pb2_grpc.py
+	
+	@echo "Generating Go stubs..."
+	mkdir -p ./parser/pb
+	protoc -I./proto --go_out=./parser/pb --go_opt=paths=source_relative \
+	    --go-grpc_out=./parser/pb --go-grpc_opt=paths=source_relative \
+	    ./proto/mcp_context.proto
+	@echo "Success! Stubs generated."
