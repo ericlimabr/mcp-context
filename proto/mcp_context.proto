@@ -1,0 +1,31 @@
+// Tells the compiler which syntax version is being used
+syntax = "proto3";
+
+// Generic name for this package
+package mcpcontext;
+
+// [IMPORTANT] tells Go plugin: "Generate the files inside folder parser/pb of given repository"
+option go_package = "github.com/ericlimabr/mcp-context/parser/pb";
+
+service AstParser {
+  // rpc = Remote Procedure Call. 
+  // "stream" before Chunk means that Go won't return a single response,
+  // (Python keep listening in loop).
+  rpc ParseRepository(ParseRequest) returns (stream Chunk) {}
+}
+
+// Request format
+message ParseRequest {
+  string repository_path = 1; // '1' is an internal identifier for gRPC
+}
+
+// Response format (in chunks)
+message Chunk {
+  string raw_code = 1;
+  string file_path = 2;
+  string package_name = 3;
+  repeated string imports = 4; // 'repeated' means it's a list/array (List[str] in Python, []string in Go)
+  string parent_struct = 5;
+  bool is_test = 6;
+  bool is_generated = 7;
+}

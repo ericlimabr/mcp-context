@@ -8,7 +8,7 @@ load_dotenv()
 
 TRANSPORT_METHOD = "sse"
 
-mcp = FastMCP(name="Notes App")
+mcp = FastMCP(name="Context Provider")
 
 @mcp.tool()
 async def get_my_notes() -> str:
